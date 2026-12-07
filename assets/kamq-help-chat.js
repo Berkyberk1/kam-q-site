@@ -18,7 +18,9 @@
     ".kqh-row{display:flex;gap:8px;padding:0 14px 14px}" +
     ".kqh-in{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line,#E3E1DA);border-radius:9px;background:var(--bg,#fff);color:inherit}" +
     ".kqh-send{border:0;border-radius:9px;padding:0 16px;font:inherit;font-weight:600;background:var(--blue,#1F6FEB);color:var(--on-blue,#fff);cursor:pointer}" +
-    ".kqh-send:disabled{opacity:.5}";
+    ".kqh-send:disabled{opacity:.5}" +
+    ".kqh-btn.kqh-tuck{visibility:hidden}" +
+    "@media (max-width:760px){.kqh-btn{right:12px;bottom:12px;padding:10px 15px;font-size:14px}}";
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -28,7 +30,7 @@
   }
 
   var style = el("style", "", css);
-  var open = el("button", "kqh-btn", "Ask a question");
+  var open = el("button", "kqh-btn", window.matchMedia && matchMedia("(max-width:760px)").matches ? "Ask" : "Ask a question");
   open.type = "button";
   var box = el("div", "kqh");
   box.hidden = true;
@@ -47,7 +49,7 @@
 
   var note = el("div", "kqh-note", "Automated answers from an AI service, which may be wrong. Don’t enter passwords, license keys, payment details or email content. ");
   var priv = el("a", "", "Privacy");
-  priv.href = "privacy.html#help-assistant";
+  priv.href = "/privacy.html#help-assistant";
   var mail = el("a", "", "Email support");
   mail.href = "mailto:support@kam-q.com";
   note.appendChild(priv);
@@ -103,4 +105,30 @@
   document.head.appendChild(style);
   document.body.appendChild(open);
   document.body.appendChild(box);
+
+  // Step out of the way when the button would sit on top of a link, button or field.
+  var queued = false;
+  function tuck() {
+    queued = false;
+    if (open.hidden) return;
+    var r = open.getBoundingClientRect();
+    var covered = Array.prototype.some.call(document.querySelectorAll("a,button,input,select,summary"), function (n) {
+      if (n === open || box.contains(n)) return false;
+      var q = n.getBoundingClientRect();
+      return q.width > 0 && q.height > 0 && q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top;
+    });
+    open.classList.toggle("kqh-tuck", covered);
+  }
+  function later() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(tuck);
+  }
+  var foot = document.querySelector("footer");
+  if (foot) foot.style.paddingBottom = (parseFloat(getComputedStyle(foot).paddingBottom) || 0) + 64 + "px";
+  addEventListener("scroll", later, { passive: true });
+  addEventListener("resize", later);
+  addEventListener("load", later);
+  close.addEventListener("click", later);
+  later();
 })();
