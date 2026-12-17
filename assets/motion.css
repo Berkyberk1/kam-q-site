@@ -1,0 +1,11 @@
+/* Small motion polish. Remove this file and its two tags to undo everything. */
+.sample-tabs{position:relative}
+.sample-tabs .stab{position:relative;z-index:1;transition:color .18s}
+.sample-tabs.has-pill .stab[aria-selected="true"]{background:transparent;border-color:transparent}
+.sample-tabs .tab-pill{position:absolute;z-index:0;left:0;top:0;border-radius:99px;background:var(--blue);
+  pointer-events:none;transition:transform .22s cubic-bezier(.3,.8,.3,1),width .22s cubic-bezier(.3,.8,.3,1),height .22s}
+.mag{transition:transform .12s ease-out,filter .15s}
+.btn.is-done{background:var(--navy);border-color:var(--navy);color:var(--bg)}
+@media (prefers-reduced-motion:reduce){
+  .sample-tabs .tab-pill,.mag{transition:none}
+}
