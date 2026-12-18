@@ -178,7 +178,7 @@ nothing to sign in to.</p>
 <div class="sample-search">
 <label class="vh" for="sq">Search the sample mailbox</label>
 <input id="sq" type="search" autocomplete="off" spellcheck="false"
-       placeholder="Try invoice, proposal, Dana, or .pdf">
+       placeholder="Try Priya invoice, proposal, or .pdf">
 <button type="button" id="sclear" class="btn ghost sm">Clear</button>
 </div>
 <div class="sample-tabs" role="tablist" aria-label="What to search">
@@ -353,7 +353,7 @@ The <a href="privacy.html">privacy policy</a> sets out exactly what goes where.<
 <p class="works">macOS, classic Outlook for Mac or Apple Mail</p>
 <p>Two apps, one license. The Apple Mail version covers every account set up in Mail, including
 Gmail, iCloud, Yahoo and AOL.</p>
-<p class="cardact"><a class="btn sm" href="download.html" data-ev="Trial CTA Click" data-ev-where="home-platform-mac">Download for Mac</a></p>
+<p class="cardact"><a class="btn sm" href="download.html#mac" data-ev="Trial CTA Click" data-ev-where="home-platform-mac">Choose your Mac app</a></p>
 </div>
 <div class="card" id="plat-web"><h3>Browser</h3>
 <p class="works">Phone, tablet or computer</p>
@@ -739,44 +739,70 @@ on the market fixed it at a sensible price. If something is wrong, write to
         return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
       });
     }
-    function hi(text, q) {
-      if (!q) { return esc(text); }
-      var i = text.toLowerCase().indexOf(q.toLowerCase());
-      if (i < 0) { return esc(text); }
-      return esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' +
-             esc(text.slice(i + q.length));
+    /* Search words, in any order. Every word typed has to appear somewhere in the row.
+       Before 17 December the whole query had to appear as one unbroken phrase, so
+       "Priya invoice" found nothing although Priya had sent invoices (Alex's finding). */
+    function words(q) { return q.toLowerCase().split(/\s+/).filter(function (w) { return w; }); }
+    function has(hay, ws) {
+      hay = hay.toLowerCase();
+      for (var w = 0; w < ws.length; w++) { if (hay.indexOf(ws[w]) < 0) { return false; } }
+      return true;
+    }
+    function hi(text, ws) {
+      if (!ws.length) { return esc(text); }
+      var parts = [];
+      for (var w = 0; w < ws.length; w++) { parts.push(ws[w].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')); }
+      var bits = String(text).split(new RegExp('(' + parts.join('|') + ')', 'ig')), o = '';
+      for (var b = 0; b < bits.length; b++) {
+        o += (b % 2) ? '<mark>' + esc(bits[b]) + '</mark>' : esc(bits[b]);
+      }
+      return o;
     }
 
+    var showAll = false;
+
     function render() {
-      var q = qEl.value.trim(), out = [], seen = {}, i, d;
+      var ws = words(qEl.value), q = ws.length > 0, out = [], seen = {}, i, d;
 
       if (view === 'people') {
         for (i = 0; i < DATA.length; i++) {
           d = DATA[i];
           if (seen[d.person]) { continue; }
-          if (q && d.person.toLowerCase().indexOf(q.toLowerCase()) < 0) { continue; }
+          if (q && !has(d.person, ws)) { continue; }
           seen[d.person] = 1;
-          var n = 0;
-          for (var j = 0; j < DATA.length; j++) { if (DATA[j].person === d.person) { n++; } }
-          out.push([hi(d.person, q), n + (n === 1 ? ' message' : ' messages')]);
+          var n = 0, f = 0;
+          for (var j = 0; j < DATA.length; j++) {
+            if (DATA[j].person === d.person) { n++; if (DATA[j].file) { f++; } }
+          }
+          /* Each person is a button: choosing one shows the files that person sent. */
+          out.push(['<button type="button" class="pbtn" data-person="' + esc(d.person) + '">' +
+                    hi(d.person, ws) + '</button>',
+                    n + ' messages &middot; ' + f + ' files']);
         }
       } else if (view === 'files') {
         for (i = 0; i < DATA.length; i++) {
           d = DATA[i];
           if (!d.file) { continue; }
-          if (q && (d.file + ' ' + d.subject).toLowerCase().indexOf(q.toLowerCase()) < 0) { continue; }
-          out.push([hi(d.file, q), d.person + ' &middot; ' + d.when]);
+          if (q && !has(d.file + ' ' + d.subject + ' ' + d.person + ' ' + d.when, ws)) { continue; }
+          out.push([hi(d.file, ws), hi(d.person, ws) + ' &middot; ' + esc(d.when)]);
         }
       } else {
         for (i = 0; i < DATA.length; i++) {
           d = DATA[i];
-          if (q && (d.subject + ' ' + d.person + ' ' + d.file).toLowerCase().indexOf(q.toLowerCase()) < 0) { continue; }
-          out.push([hi(d.subject, q), d.person + ' &middot; ' + d.when]);
+          if (q && !has(d.subject + ' ' + d.person + ' ' + d.file + ' ' + d.when, ws)) { continue; }
+          var title = hi(d.subject, ws), inFile = false;
+          for (var w = 0; d.file && w < ws.length; w++) {
+            if (d.file.toLowerCase().indexOf(ws[w]) >= 0) { inFile = true; }
+          }
+          /* When a typed word matched the attachment's name, show the file, so the
+             visitor can see why the row is there. */
+          if (inFile) { title += '<span class="f">' + hi(d.file, ws) + '</span>'; }
+          out.push([title, hi(d.person, ws) + ' &middot; ' + esc(d.when)]);
         }
       }
 
       var noun = view === 'people' ? 'people' : (view === 'files' ? 'attachments' : 'messages');
-      if (out.length === 1) { noun = noun.replace(/s$/, ''); }
+      if (out.length === 1) { noun = view === 'people' ? 'person' : noun.replace(/s$/, ''); }
       countEl.textContent = out.length + ' ' + noun + (q ? ' matching what you typed' : '');
 
       if (!out.length) {
@@ -785,18 +811,20 @@ on the market fixed it at a sensible price. If something is wrong, write to
         var tip = view === 'people'
           ? 'No one by that name. Try <b>Dana</b>, <b>Marcus</b> or <b>Priya</b>.'
           : (view === 'files'
-              ? 'No files matched. Try <b>.pdf</b>, <b>Proposal</b> or <b>Invoice</b>.'
-              : 'Nothing matched. Try <b>invoice</b>, <b>proposal</b> or <b>budget</b>.');
+              ? 'No files matched. Try <b>.pdf</b>, <b>Proposal</b> or <b>Priya invoice</b>.'
+              : 'Nothing matched. Try <b>invoice</b>, <b>proposal</b> or <b>Priya invoice</b>.');
         rowsEl.innerHTML = '<li><span class="t">' + tip + '</span><span class="m"></span></li>';
         return;
       }
-      var html = '';
-      for (i = 0; i < Math.min(out.length, 6); i++) {
+      var html = '', cap = showAll ? Math.min(out.length, 60) : 6;
+      for (i = 0; i < Math.min(out.length, cap); i++) {
         html += '<li><span class="t">' + out[i][0] + '</span><span class="m">' + out[i][1] + '</span></li>';
       }
-      if (out.length > 6) {
-        html += '<li><span class="t" style="color:var(--muted)">and ' + (out.length - 6) +
-                ' more</span><span class="m"></span></li>';
+      if (out.length > cap) {
+        html += '<li><span class="t">' + (showAll
+                  ? '<span style="color:var(--muted)">and ' + (out.length - cap) + ' more. Add a word to narrow it down.</span>'
+                  : '<button type="button" class="pbtn more" data-more="1">Show more (' + (out.length - cap) + ' more)</button>') +
+                '</span><span class="m"></span></li>';
       }
       rowsEl.innerHTML = html;
     }
@@ -807,20 +835,30 @@ on the market fixed it at a sensible price. If something is wrong, write to
       ev('Sample Search Used', {});   /* no value: the typed text is never sent */
     }
 
-    qEl.addEventListener('input', function () { touched(); render(); });
-    clearEl.addEventListener('click', function () { qEl.value = ''; render(); qEl.focus(); });
+    qEl.addEventListener('input', function () { touched(); showAll = false; render(); });
+    clearEl.addEventListener('click', function () { qEl.value = ''; showAll = false; render(); qEl.focus(); });
 
     var tabs = document.querySelectorAll('.stab');
-    for (var t = 0; t < tabs.length; t++) {
-      tabs[t].addEventListener('click', function () {
-        for (var x = 0; x < tabs.length; x++) { tabs[x].setAttribute('aria-selected', 'false'); }
-        this.setAttribute('aria-selected', 'true');
-        view = this.getAttribute('data-view');
-        rowsEl.setAttribute('aria-labelledby', this.id);
-        touched();
-        render();
-      });
+    function setView(tab) {
+      for (var x = 0; x < tabs.length; x++) { tabs[x].setAttribute('aria-selected', 'false'); }
+      tab.setAttribute('aria-selected', 'true');
+      view = tab.getAttribute('data-view');
+      rowsEl.setAttribute('aria-labelledby', tab.id);
+      showAll = false;
+      touched();
+      render();
     }
+    for (var t = 0; t < tabs.length; t++) {
+      tabs[t].addEventListener('click', function () { setView(this); });
+    }
+    /* Choosing a person lists that person's files. "Show more" lengthens the list. */
+    rowsEl.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.pbtn') : null;
+      if (!b) { return; }
+      if (b.getAttribute('data-more')) { showAll = true; render(); return; }
+      qEl.value = b.getAttribute('data-person');
+      setView(document.getElementById('st-files'));
+    });
     render();
   })();
 
