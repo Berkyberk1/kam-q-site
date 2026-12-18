@@ -548,3 +548,24 @@ a.nav-buy{color:var(--on-blue)}
 .sendlink.compact .sendhelp{font-size:13.5px;margin:8px 0 0}
 .sendlink.compact .sendmsg{min-height:0;margin:0}
 .sendlink.compact .sendmsg:not(:empty){margin-top:8px}
+
+/* Sample search, 17 December: a person or "Show more" row is a real button, and a
+   matched attachment name sits under the subject. */
+.sample-rows .pbtn{font:inherit;font-weight:600;color:var(--blue);background:none;border:0;padding:0;
+  cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.sample-rows .pbtn.more{font-weight:400}
+.sample-rows .f{display:block;font-weight:400;font-size:13px;color:var(--muted)}
+/* Download page, 17 December: the two Mac apps get equal weight, side by side. */
+.macpick{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.macpick .btn{width:100%;text-align:center;padding-left:12px;padding-right:12px}
+.macpick p{margin:0}
+@media (max-width:560px){.macpick{grid-template-columns:1fr}}
+/* Alex's browser review, 17 December: person rows align to the top, and the #mac jump
+   lands below the sticky header. */
+.sample-rows[aria-labelledby="st-people"] li {
+  align-items: start;
+}
+
+#mac {
+  scroll-margin-top: 108px;
+}
