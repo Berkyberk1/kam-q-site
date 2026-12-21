@@ -569,3 +569,11 @@ a.nav-buy{color:var(--on-blue)}
 #mac {
   scroll-margin-top: 108px;
 }
+
+/* Footer patent pending badge */
+footer .footer-brand{display:flex;flex-direction:column;gap:12px;min-width:0;max-width:100%}
+footer .footer-brand-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px}
+footer .footer-brand-row picture{display:block;flex:0 0 auto}
+footer .footer-logo{display:block;width:110px;height:auto}
+footer .footer-patent-badge{display:block;width:160px;height:auto;max-width:100%;flex:0 0 auto}
+footer .footer-copyright{display:block;line-height:1.5}
