@@ -577,3 +577,11 @@ footer .footer-brand-row picture{display:block;flex:0 0 auto}
 footer .footer-logo{display:block;width:110px;height:auto}
 footer .footer-patent-badge{display:block;width:160px;height:auto;max-width:100%;flex:0 0 auto}
 footer .footer-copyright{display:block;line-height:1.5}
+
+/* Teaser banner. Remove with its block in index.html. */
+.teaser{background:radial-gradient(ellipse at 85% 0%,rgba(31,111,235,.65),transparent 60%),#0B1A36;color:#FFFFFF;text-align:center;padding:34px 16px;border-bottom:4px solid #19D3E6}
+.teaser p{margin:0 auto;max-width:880px}
+.teaser p{text-wrap:balance}
+.teaser .teaser-head{font-weight:800;font-size:clamp(27px,4.4vw,44px);line-height:1.15;letter-spacing:-.01em}
+.teaser .teaser-lead{margin-top:12px;font-size:clamp(16px,2vw,20px)}
+.teaser .teaser-foot{margin-top:12px;font-weight:600;font-size:15px;color:#19D3E6}
